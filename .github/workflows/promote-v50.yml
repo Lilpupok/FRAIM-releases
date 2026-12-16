@@ -1,0 +1,120 @@
+name: FRAIM v50 verified release
+on:
+  push:
+    branches: [fraim/release-v50]
+    paths: [.github/workflows/promote-v50.yml]
+permissions:
+  contents: write
+concurrency: fraim-v50-public-promotion
+jobs:
+  publish:
+    if: github.repository == 'Lilpupok/FRAIM-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Restore and verify approved v50 files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          while read -r sha; do
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$sha" --jq .content </dev/null | base64 -d >> verified.tar
+          done <<'OBJECTS'
+          fd633d0112ce71110fdf8b7ba64f8a18108784df
+          dc781081198c70edf8bfbdc8f953960be7099f30
+          693b63ee6c763b7f42ab8d7a415628bdb216fc9f
+          018590cdc8dac419df3cfeaf18814a8ff9b086b1
+          bdb533b3004a9f2581f562a02f4474c1fee66dea
+          3cb1f6a117d43da0dc5f18336bb3fb51d533dbb3
+          833d22ecf2fe5d29a1ec36c1d198480ca63c4306
+          31956e4cce7b8457f02cbbd226b108237c6d034e
+          a4fd3a8e46cd6b63b42fc4677be9b6b79672ff71
+          55d92637caad15c7956a4b0df4be21a5fd65ff5d
+          1b263767a4bfe893e36a124463cbf8a3b39d68e2
+          8e83a7f6958e7049ac3a2ac3c9495971077d2cf5
+          b40581b2ed4d0a4c327410317e15d8131e96d312
+          255321ba1b293cebd500757e889fe1e9b6b5574a
+          42fc06f5cc3ec3b0f93f74047589ccd08b66c99d
+          649fa22996d8f9a58920e3dbb6e90e86f95cbdf4
+          441be93182631a58a2ef63232c1408775fb19c9a
+          c1fd768d39e753bf6ea5a7d417e021a7e9edc7d7
+          8d619662276533e625df1ff8b44e703634acffc7
+          e40ab627835169a6685bd0cbfcbb9a0dcd163f63
+          e064e5b9211d86fc3f284a5ffd223717f3aca868
+          5902958e7dd7354bdc1b0f1ab09b2d3a2f03e6eb
+          1720cb51c3792a8fc6295d109838bdfa4b4e0df1
+          8a95604e71a41f4ae5f3f569797a5218779d484c
+          b0a96bc0662d0f4739e905660e28e5bec5ce1d0e
+          c3254ccb98c79c3ac119883413153e071f9bceaa
+          190bdf502712d37a5fbac54507f3cb4e89a418d4
+          6a09fd0e1d0fb79e6e30ac3cd51f98d08d3fd428
+          be49254e7c33a14289fb1771c3c86925a309bbad
+          3d45080c5292525cb4843687a3182e8211065226
+          91d0537564b9c8f4b8a763976e8f4102cc5a36ae
+          d625e7051b86271272ae983491d43ca89b92b292
+          f9ad83d22fbfe27298e8834b46e886d0efb42437
+          5157266ce5ab9e342c413fc5fe7f752d38413285
+          884cb025b7aef8fcfeea026fe405e3e23f42a663
+          e3a7a2b771d8dc40704ef993fa26e5d7532a1c62
+          40ea1f57694a35e70dc63278054859314cf2f966
+          a114da23f4bc2c464229400195a385194eef9b92
+          993ce8c64fe46294007ef1bc98ef979784d18ebe
+          f67b19aef67326770414d94ff55dde1e7277ceff
+          126ca097f801e5961e51a5387006fccd9f0e843f
+          fa861ea2dc78d3861e1579a5fce5dd661f824bff
+          af22b0ea465bc19f16e62abce30c74408434d055
+          c92145a077eabd4f00d4e2ff6989122792e4c8cf
+          473f3617d79e1c714f1b560775c3a279d98ff4fa
+          431438c9361ce7b9e24758b00be47afb6a10c008
+          2529dc3ec3656381379901def6a838b9a1c49ab1
+          OBJECTS
+          echo '3e1691e5bf4bd33dc43b7c7f5ffae9351d151a019c96e4ad7388f5d234d8a1ed  verified.tar' | sha256sum -c -
+          mkdir dist
+          tar xf verified.tar -C dist
+          cd dist
+          cp fraim-beta.apk fraim-alpha.apk
+          curl -fsSL --retry 4 https://github.com/Lilpupok/FRAIM-releases/releases/download/fraim-beta-v49/fraim-v49-notices-and-sources.tar.gz -o fraim-v49-notices-and-sources.tar.gz
+          echo 'a9ce626c5a8de7ea66fdba18402d64f549e04a7db3b9f6377a8a64b251ead989  fraim-alpha.apk' | sha256sum -c -
+          echo 'ba44a4b7db1f83f4f54b3060a60e968826c3061dc82035d36eef9aedf0e8f479  fraim-beta-v50-source.tar.gz' | sha256sum -c -
+          echo 'a9ce626c5a8de7ea66fdba18402d64f549e04a7db3b9f6377a8a64b251ead989  fraim-beta.apk' | sha256sum -c -
+          echo 'c1e4e0dbdb17cc047d742140eca9b4b9429d2ffef271bceddb5f5d32832b80e4  fraim-v49-notices-and-sources.tar.gz' | sha256sum -c -
+          echo 'd4f3d56c1432c0bf481f63d393482d531d08ca66917d4606b4d8218fedc0b0fc  SHA256SUMS.txt' | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
+      - name: Promote only the verified assets through a new public-channel draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "::error::Release permission unavailable"; exit 1; }
+          repo=Lilpupok/FRAIM-releases
+          tag=fraim-beta-v50
+          cd dist
+          gh api "repos/$repo" | jq -e '.full_name=="Lilpupok/FRAIM-releases" and .private==false' >/dev/null
+          gh api "repos/$repo/releases?per_page=100" > ../previous.json
+          jq -e 'all(.[]; .tag_name!="fraim-beta-v50") and ([.[] | select(.draft==false and .prerelease==false) | .tag_name | capture("^fraim-(alpha|beta)-v(?<n>[0-9]+)$").n | tonumber] | max == 49)' ../previous.json >/dev/null
+          cat > ../notes.md <<'END'
+          FRAIM 1.2 Beta 7 · Android TV · v50
+
+          Обновление основной FRAIM Beta v49. Удалять приложение и очищать данные не нужно. Отдельная Preview остаётся на месте.
+
+          - Настройки → Система → FRAIM Engine → Поиск и регистрация PS5. Выберите обнаруженную консоль или проверьте её по IP.
+          - Добавлены проверка ответа PS5 на SRC3, локальная проверка формата восьми цифр, тест Android Keystore и обезличенный отчёт.
+          - Это диагностика. Независимая регистрация пока не завершается. Настоящий код вводить не нужно. Игра продолжает использовать Chiaki.
+          - Обновление поверх v49 проверено на эмуляторе Android 14. Ответ RES3 проверен на симуляторе.
+          - Из игровых пакетов включён только FRAIM Demo. Личных локализаций нет.
+
+          Основной файл — fraim-beta.apk. fraim-alpha.apk идентичен ему и предназначен для прежнего обновлятора.
+          Android-пакет org.fraim.alpha, подпись сверена с v49, arm64-v8a и armeabi-v7a.
+
+          Исходники и лицензии — fraim-beta-v50-source.tar.gz и fraim-v49-notices-and-sources.tar.gz. FRAIM использует chiaki-ng с AGPL-3.0 и исключением OpenSSL. Условия компонентов приведены в архивах.
+          Распознавание ML Kit работает на устройстве. Google может получать служебные метрики и сведения об использовании API (https://developers.google.com/ml-kit/terms). При выборе онлайн-перевода распознанный текст передаётся MyMemory.
+          END
+          files=(fraim-beta.apk fraim-alpha.apk fraim-beta-v50-source.tar.gz SHA256SUMS.txt fraim-v49-notices-and-sources.tar.gz)
+          gh release create "$tag" --target main -R "$repo" --draft --title "FRAIM 1.2 Beta 7 · диагностика привязки PS5 · v50" --notes-file ../notes.md "${files[@]}"
+          gh api "repos/$repo/releases?per_page=100" | jq -e '.[] | select(.tag_name=="fraim-beta-v50" and .draft and (.assets|length)==5)' > ../draft.json
+          for file in "${files[@]}"; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg name "$file" --arg digest "$expected" '.assets[] | select(.name==$name and .digest==$digest and .state=="uploaded")' ../draft.json >/dev/null
+          done
+          gh release edit "$tag" -R "$repo" --draft=false
+          gh release view "$tag" -R "$repo" --json isDraft,url,tagName
