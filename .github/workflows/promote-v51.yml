@@ -1,0 +1,184 @@
+name: FRAIM v51 verified release
+on:
+  push:
+    branches: [fraim/release-v51]
+    paths: [.github/workflows/promote-v51.yml]
+permissions:
+  contents: write
+concurrency: fraim-v51-public-promotion
+jobs:
+  publish:
+    if: github.repository == 'Lilpupok/FRAIM-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Restore and verify approved v51 files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          while read -r sha; do
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$sha" --jq .content </dev/null | base64 -d >> verified.tar
+          done <<'OBJECTS'
+          6b0222afbfb256b3d5000202751ad006031e0d96
+          6844cb32163d613cb8ab274531d39eee84061f9f
+          be9c7afae0eab5ea19b35e6f8e8300c65f9b53fe
+          7f7259510a86cebb49d7f37bf7b005365d0be354
+          bdb533b3004a9f2581f562a02f4474c1fee66dea
+          3cb1f6a117d43da0dc5f18336bb3fb51d533dbb3
+          833d22ecf2fe5d29a1ec36c1d198480ca63c4306
+          60f17e20c509bf2b2a80fd058d8dde036a33d6ae
+          c1fac41bd359dd71880e2813c786a565212bdccd
+          55d92637caad15c7956a4b0df4be21a5fd65ff5d
+          1b263767a4bfe893e36a124463cbf8a3b39d68e2
+          8e83a7f6958e7049ac3a2ac3c9495971077d2cf5
+          b40581b2ed4d0a4c327410317e15d8131e96d312
+          255321ba1b293cebd500757e889fe1e9b6b5574a
+          42fc06f5cc3ec3b0f93f74047589ccd08b66c99d
+          649fa22996d8f9a58920e3dbb6e90e86f95cbdf4
+          441be93182631a58a2ef63232c1408775fb19c9a
+          c1fd768d39e753bf6ea5a7d417e021a7e9edc7d7
+          8d619662276533e625df1ff8b44e703634acffc7
+          e40ab627835169a6685bd0cbfcbb9a0dcd163f63
+          b81e427423b8deca018d571042b1feec49ae52c1
+          72c70ba0fe06abaa04402045b9158103d46c18fd
+          daa25c8d1e1cae948aea531412ddcab0f8928d75
+          417154bb88f46769c7ab7b78f1db5d8403d38dfd
+          77471609b5a9462fffc3cbaa0df4af81397716f5
+          fc1432f6abdb9574e0c9b769b2ce71f0c7f79395
+          1f72bb10a93b8e091803607bbdca98834b7f6690
+          25004ecdc4d8d77a9dab19222e0eb0c05e062c1a
+          12f1ee20ae2007606545d266bdd4f7c95fff6b16
+          c81b334f0059d4b25675e6c29f18e5d1190e36a3
+          c2e9b16310545efbe794ba75d1d4208b79f9aefa
+          c493c159a5c82ffebc997090f55c983e5e1696a3
+          8cc77108feb2c9799f6162478f0b3a4563881bea
+          11a6fc69197ed94e7a4d553d9e564716524e4b07
+          1e8984cbb3b9da65bff1277ab34a90aeec7bb394
+          e39f2df0ac1c260cd5d314fc7920835c5be1263f
+          d32708bf28c29e81764ebdcf1c79650b3df6816a
+          67061576a6e1e90adcb55069a64475e393434f90
+          675f8293152e03ba86e8706647fe94fcb6e8c419
+          45b38a8ee5b40ca9d66ba505892af7f097251c3a
+          9833971e8222375ac90f76c3514fa4457d7db13a
+          9856ceb55b0c64e14f32114cf0c103984da9c694
+          820f1249d07ee395730b6abfe8ffd8d65308c3f1
+          7d3e1f0491b166228c07cfb899e8ec37a61b68b8
+          759e725b75c7833790e2ebfe8b4fc9a5dc0d2be0
+          c4a9ae22b57c479de42271ce07ac29d0c0f7c194
+          6b38b68ac44637708e4b23a4e2c5b35e312f4b64
+          OBJECTS
+          echo 'ca6ebb5563c70ea980d6224f43cf8580ca5ff9476ec07ac449961a46cfd88ac2  verified.tar' | sha256sum -c -
+          mkdir dist
+          tar xf verified.tar -C dist
+          cd dist
+          cp fraim-beta.apk fraim-alpha.apk
+          curl -fsSL --retry 4 https://github.com/Lilpupok/FRAIM-releases/releases/download/fraim-beta-v49/fraim-v49-notices-and-sources.tar.gz -o fraim-v49-notices-and-sources.tar.gz
+          echo '76a1331c4846a131bdd24f8c1423e6317c1041c17a3c373c3f945cf899f2f5d5  fraim-alpha.apk' | sha256sum -c -
+          echo '2a3244ec22e93010b014f958c66692b3a36df6ddcd10a2d74eb697e0a44e3388  fraim-beta-v51-source.tar.gz' | sha256sum -c -
+          echo '76a1331c4846a131bdd24f8c1423e6317c1041c17a3c373c3f945cf899f2f5d5  fraim-beta.apk' | sha256sum -c -
+          echo 'c1e4e0dbdb17cc047d742140eca9b4b9429d2ffef271bceddb5f5d32832b80e4  fraim-v49-notices-and-sources.tar.gz' | sha256sum -c -
+          echo '4e7af6621bae4d971819e66bd3c9f7a54c7c851545ed76585d71c5388b015d0e  SHA256SUMS.txt' | sha256sum -c -
+          sha256sum -c SHA256SUMS.txt
+      - name: Promote only the verified assets through a new public-channel draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "::error::Release permission unavailable"; exit 1; }
+          repo=Lilpupok/FRAIM-releases
+          tag=fraim-beta-v51
+          cd dist
+          gh api "repos/$repo" | jq -e '.full_name=="Lilpupok/FRAIM-releases" and .private==false' >/dev/null
+          test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "939ed17c98fc383b7764e4a72454528ed122ffd7"
+          gh api "repos/$repo/releases?per_page=100" > ../previous.json
+          jq -e 'all(.[]; .tag_name!="fraim-beta-v51") and ([.[] | select(.draft==false and .prerelease==false) | .tag_name | capture("^fraim-(alpha|beta)-v(?<n>[0-9]+)$").n | tonumber] | max == 50)' ../previous.json >/dev/null
+          cat > ../notes.md <<'END'
+          FRAIM 1.2 Beta 8 · Android TV · v51
+
+          Устанавливается поверх FRAIM Beta v50. Удалять приложение или очищать данные не нужно. Встроенное обновление доступно в разделе «Настройки → Система → Проверить обновления».
+
+          В разделе «FRAIM Engine → Поиск и регистрация PS5» обновлены две проверки.
+
+          - «Проверить ответ PS5» выполняет одно TCP-подключение только после ожидаемого ответа RES3 от выбранной консоли. Откройте «Связать устройство» на PS5 и оставьте экран открытым до завершения проверки. Код вводить не нужно.
+          - «Проверить хранилище» записывает зашифрованную тестовую метку. После restart=PENDING перезагрузите приставку Android TV и выполните проверку ещё один раз. Ожидается restart=OK.
+
+          Самостоятельная регистрация ещё в разработке. Приложение не отправляет PIN или запрос привязки через FRAIM Engine. Для обычной игры сохранён Chiaki. Обновление с v50 проверено на эмуляторе Android 14. Из игровых пакетов включён только FRAIM Demo.
+
+          Основной файл — fraim-beta.apk. fraim-alpha.apk идентичен ему и предназначен для прежнего обновлятора.
+          Android-пакет org.fraim.alpha, подпись сверена с v50, arm64-v8a и armeabi-v7a.
+
+          Исходники и лицензии — fraim-beta-v51-source.tar.gz и fraim-v49-notices-and-sources.tar.gz. FRAIM использует chiaki-ng с AGPL-3.0 и исключением OpenSSL. Условия компонентов приведены в архивах.
+          Распознавание ML Kit работает на устройстве. Google может получать служебные метрики и сведения об использовании API (https://developers.google.com/ml-kit/terms). При выборе онлайн-перевода распознанный текст передаётся MyMemory.
+          END
+          files=(fraim-beta.apk fraim-alpha.apk fraim-beta-v51-source.tar.gz SHA256SUMS.txt fraim-v49-notices-and-sources.tar.gz)
+          gh release create "$tag" --target main -R "$repo" --draft --title "FRAIM 1.2 Beta 8 · проверка связи с PS5 и Android Keystore · v51" --notes-file ../notes.md "${files[@]}"
+          gh api "repos/$repo/releases?per_page=100" | jq -e '.[] | select(.tag_name=="fraim-beta-v51" and .draft and (.assets|length)==5)' > ../draft.json
+          for file in "${files[@]}"; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg name "$file" --arg digest "$expected" '.assets[] | select(.name==$name and .digest==$digest and .state=="uploaded")' ../draft.json >/dev/null
+          done
+          gh release edit "$tag" -R "$repo" --draft=false
+          gh release view "$tag" -R "$repo" --json isDraft,url,tagName
+      - name: Verify the anonymous v50 update feed and download
+        run: |
+          set -euo pipefail
+          cd dist
+          python3 - <<'PY'
+          import hashlib, json, re, time, urllib.request
+          from pathlib import Path
+          repo = 'Lilpupok/FRAIM-releases'
+          required = {'fraim-beta.apk', 'fraim-alpha.apk', 'fraim-beta-v51-source.tar.gz',
+                      'fraim-v49-notices-and-sources.tar.gz', 'SHA256SUMS.txt'}
+          def sha(p):
+              with open(p, 'rb') as f:
+                  return 'sha256:' + hashlib.file_digest(f, 'sha256').hexdigest()
+          pinned = {n:sha(n) for n in required}
+          def match(data):
+              # Match FraimAutoUpdate in v50. Android counts UTF-16 code units.
+              assert len(data.encode('utf-16-le')) <= 600000
+              code, result = 50, None
+              for release in json.loads(data):
+                  if release.get('draft') or release.get('prerelease'):
+                      continue
+                  tag = release['tag_name']
+                  tag_match = re.fullmatch(r'fraim-(?:alpha|beta)-v([0-9]+)', tag)
+                  if not tag_match or int(tag_match[1]) <= code:
+                      continue
+                  for a in release['assets']:
+                      if a['name'] not in ('fraim-beta.apk', 'fraim-alpha.apk'):
+                          continue
+                      if not re.fullmatch(r'sha256:[a-fA-F0-9]{64}', a.get('digest') or ''):
+                          continue
+                      if not 1024 < a['size'] <= 250000000:
+                          continue
+                      if not a['browser_download_url'].startswith(f'https://github.com/{repo}/releases/download/{tag}/'):
+                          continue
+                      code, result = int(tag_match[1]), (release, a)
+                      break
+              assert code == 51 and result[0]['tag_name'] == 'fraim-beta-v51'
+              assert len(result[0]['assets']) == len(required)
+              assert {i['name']:i['digest'] for i in result[0]['assets'] if i['state']=='uploaded'} == pinned
+              return result[1]
+          url = f'https://api.github.com/repos/{repo}/releases?per_page=30'
+          headers = {'User-Agent':'FRAIM-Updates', 'Accept':'application/vnd.github+json'}
+          for attempt in range(10):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as r:
+                      data = r.read().decode()
+                  item = match(data)
+                  break
+              except (AssertionError, KeyError, ValueError, OSError):
+                  if attempt == 9:
+                      raise
+                  time.sleep(8)
+          print('OTA v50 -> v51 verified, assets=5, feed chars=', len(data), 'selected=', item['name'])
+          print('OTA download', item['browser_download_url'], item['size'])
+          Path('../ota-url').write_text(item['browser_download_url'])
+          Path('../ota-size').write_text(str(item['size']))
+          PY
+          curl -fsSL --retry 4 -A FRAIM-Updates "$(cat ../ota-url)" -o ../ota.apk
+          test "$(wc -c < ../ota.apk)" = "$(cat ../ota-size)"
+          cmp fraim-beta.apk ../ota.apk
+          sha256sum ../ota.apk
+          echo "OTA APK matches approved bytes"
